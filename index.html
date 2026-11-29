@@ -1,0 +1,1247 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Лёгкость — Планировщик рациона и бюджета</title>
+<style>
+  :root {
+    --bg: #FAF6F0;
+    --card: #FFFFFF;
+    --active-bg: #FFF4EC;
+    --accent: #F47B38;
+    --accent-end: #FF9A56;
+    --text: #221E1B;
+    --muted: #8C827A;
+    --border: #EDE6DD;
+    --green-bg: #EBF8F0;
+    --green-text: #1B7A43;
+    --green-border: #B9E6CA;
+    --shadow: 0 4px 16px rgba(34, 30, 27, 0.05);
+    --radius: 18px;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    background: #EFE9E0;
+    color: var(--text);
+    display: flex;
+    justify-content: center;
+    min-height: 100vh;
+  }
+  .app {
+    width: 100%;
+    max-width: 480px;
+    background: var(--bg);
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    position: relative;
+    box-shadow: 0 0 30px rgba(0,0,0,0.06);
+  }
+  /* Header */
+  .header {
+    padding: 14px 18px 8px;
+    position: sticky;
+    top: 0;
+    background: var(--bg);
+    z-index: 20;
+  }
+  .header-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 12px;
+  }
+  .back-btn {
+    width: 38px;
+    height: 38px;
+    border-radius: 50%;
+    border: 1px solid var(--border);
+    background: var(--card);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 18px;
+    font-weight: 700;
+    color: var(--text);
+    cursor: pointer;
+    box-shadow: var(--shadow);
+  }
+  .back-btn.hidden { visibility: hidden; }
+  .brand {
+    font-size: 20px;
+    font-weight: 800;
+    color: var(--accent);
+    letter-spacing: -0.3px;
+  }
+  .progress-segments {
+    display: grid;
+    grid-template-columns: repeat(9, 1fr);
+    gap: 5px;
+    margin-bottom: 8px;
+  }
+  .seg {
+    height: 5px;
+    border-radius: 4px;
+    background: #E5DDD3;
+    transition: background 0.25s;
+  }
+  .seg.done { background: linear-gradient(90deg, var(--accent), var(--accent-end)); }
+  .step-meta {
+    display: flex;
+    justify-content: space-between;
+    font-size: 13px;
+    color: var(--muted);
+    font-weight: 600;
+  }
+
+  /* Content */
+  .content {
+    flex: 1;
+    padding: 10px 18px 110px;
+  }
+  h1 {
+    font-size: 25px;
+    font-weight: 800;
+    line-height: 1.2;
+    margin-bottom: 6px;
+    letter-spacing: -0.4px;
+  }
+  .subtitle {
+    font-size: 14px;
+    color: var(--muted);
+    line-height: 1.4;
+    margin-bottom: 18px;
+  }
+  .section-label {
+    font-size: 12px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.6px;
+    color: var(--muted);
+    margin: 16px 0 10px;
+  }
+
+  /* Grids & Cards */
+  .grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+  .grid-2 { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; }
+  .grid-4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+
+  .card {
+    background: var(--card);
+    border: 2px solid transparent;
+    border-radius: var(--radius);
+    padding: 14px 10px;
+    text-align: center;
+    cursor: pointer;
+    box-shadow: var(--shadow);
+    position: relative;
+    transition: all 0.18s ease;
+    user-select: none;
+  }
+  .card.active {
+    background: var(--active-bg);
+    border-color: var(--accent);
+  }
+  .card.active .card-title { color: var(--accent); }
+  .check-badge {
+    position: absolute;
+    top: 8px;
+    right: 8px;
+    width: 20px;
+    height: 20px;
+    border-radius: 50%;
+    background: var(--accent);
+    color: #fff;
+    font-size: 11px;
+    font-weight: 800;
+    display: none;
+    align-items: center;
+    justify-content: center;
+  }
+  .card.active .check-badge { display: flex; }
+
+  .store-logo {
+    width: 44px;
+    height: 44px;
+    border-radius: 12px;
+    margin: 0 auto 8px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-weight: 800;
+    font-size: 15px;
+    color: #fff;
+  }
+  .card-title { font-size: 13px; font-weight: 700; line-height: 1.2; }
+  .card-sub { font-size: 11px; color: var(--muted); margin-top: 3px; }
+  .emoji-lg { font-size: 30px; margin-bottom: 6px; display: block; }
+  .emoji-md { font-size: 24px; margin-bottom: 4px; display: block; }
+
+  /* Family Step */
+  .counter-box {
+    background: var(--card);
+    border-radius: var(--radius);
+    padding: 16px;
+    box-shadow: var(--shadow);
+    margin-bottom: 12px;
+  }
+  .counter-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+  .circle-btn {
+    width: 44px;
+    height: 44px;
+    border-radius: 50%;
+    border: none;
+    background: var(--active-bg);
+    color: var(--accent);
+    font-size: 24px;
+    font-weight: 700;
+    cursor: pointer;
+  }
+  .big-num { font-size: 32px; font-weight: 800; color: var(--accent); }
+
+  .person-card {
+    background: var(--card);
+    border-radius: var(--radius);
+    padding: 14px;
+    box-shadow: var(--shadow);
+    margin-bottom: 10px;
+    border: 1px solid var(--border);
+  }
+  .person-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 10px;
+  }
+  .person-name-input {
+    font-size: 15px;
+    font-weight: 700;
+    border: none;
+    border-bottom: 1px dashed var(--border);
+    background: transparent;
+    color: var(--text);
+    width: 140px;
+    padding: 2px 0;
+  }
+  .pill-group { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 8px; }
+  .pill {
+    padding: 6px 11px;
+    border-radius: 10px;
+    border: 1px solid var(--border);
+    background: var(--bg);
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+  }
+  .pill.active {
+    background: var(--accent);
+    color: #fff;
+    border-color: var(--accent);
+  }
+  .mini-inputs {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 8px;
+    margin-top: 8px;
+  }
+  .mini-field label { display: block; font-size: 10px; color: var(--muted); margin-bottom: 2px; }
+  .mini-field input {
+    width: 100%;
+    padding: 7px 8px;
+    border-radius: 10px;
+    border: 1px solid var(--border);
+    font-size: 13px;
+    font-weight: 700;
+    background: var(--bg);
+  }
+
+  /* Meals list */
+  .meal-row {
+    background: var(--card);
+    border-radius: 14px;
+    padding: 13px 14px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 8px;
+    box-shadow: var(--shadow);
+    cursor: pointer;
+  }
+  .meal-left { display: flex; align-items: center; gap: 10px; font-weight: 700; font-size: 15px; }
+  .checkbox {
+    width: 24px;
+    height: 24px;
+    border-radius: 7px;
+    border: 2px solid #D8CFC4;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: #fff;
+    font-weight: 800;
+    font-size: 13px;
+  }
+  .meal-row.active .checkbox { background: var(--accent); border-color: var(--accent); }
+
+  /* Budget */
+  .budget-display {
+    text-align: center;
+    margin: 16px 0;
+  }
+  .budget-val {
+    font-size: 40px;
+    font-weight: 800;
+    color: var(--accent);
+  }
+  input[type="range"] {
+    width: 100%;
+    accent-color: var(--accent);
+    margin: 14px 0 6px;
+    height: 6px;
+  }
+  .notice-green {
+    background: var(--green-bg);
+    border: 1px solid var(--green-border);
+    color: var(--green-text);
+    border-radius: 16px;
+    padding: 14px;
+    margin-top: 16px;
+    font-size: 13px;
+    line-height: 1.4;
+  }
+  .notice-beige {
+    background: #F3ECE2;
+    border-left: 4px solid var(--accent);
+    border-radius: 12px;
+    padding: 12px 14px;
+    font-size: 13px;
+    color: #544B44;
+    margin-top: 12px;
+    line-height: 1.4;
+  }
+
+  /* Member Tabs */
+  .member-tabs {
+    display: flex;
+    gap: 8px;
+    overflow-x: auto;
+    padding-bottom: 8px;
+    margin-bottom: 12px;
+  }
+  .m-tab {
+    padding: 8px 14px;
+    border-radius: 20px;
+    background: var(--card);
+    border: 1.5px solid var(--border);
+    font-size: 13px;
+    font-weight: 700;
+    white-space: nowrap;
+    cursor: pointer;
+  }
+  .m-tab.active {
+    background: var(--active-bg);
+    border-color: var(--accent);
+    color: var(--accent);
+  }
+
+  /* Swipe Card */
+  .swipe-card {
+    background: var(--card);
+    border-radius: 22px;
+    overflow: hidden;
+    box-shadow: 0 10px 26px rgba(34, 30, 27, 0.09);
+    margin-bottom: 14px;
+  }
+  .dish-hero {
+    height: 190px;
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-end;
+    padding: 18px;
+    color: #fff;
+    position: relative;
+  }
+  .dish-hero-emoji {
+    position: absolute;
+    top: 22px;
+    right: 22px;
+    font-size: 64px;
+    filter: drop-shadow(0 6px 12px rgba(0,0,0,0.25));
+  }
+  .swipe-actions {
+    display: flex;
+    justify-content: center;
+    gap: 22px;
+    margin: 12px 0 6px;
+  }
+  .swipe-btn {
+    width: 58px;
+    height: 58px;
+    border-radius: 50%;
+    border: none;
+    font-size: 24px;
+    cursor: pointer;
+    box-shadow: 0 6px 16px rgba(0,0,0,0.08);
+  }
+  .btn-no { background: #fff; color: #8C827A; }
+  .btn-yes { background: linear-gradient(135deg, var(--accent), var(--accent-end)); color: #fff; }
+
+  /* Footer CTA */
+  .footer {
+    position: fixed;
+    bottom: 0;
+    width: 100%;
+    max-width: 480px;
+    padding: 12px 18px 20px;
+    background: linear-gradient(to top, var(--bg) 80%, rgba(250,246,240,0));
+    z-index: 25;
+  }
+  .cta-btn {
+    width: 100%;
+    padding: 16px;
+    border-radius: 18px;
+    border: none;
+    background: linear-gradient(90deg, var(--accent), var(--accent-end));
+    color: #fff;
+    font-size: 17px;
+    font-weight: 800;
+    cursor: pointer;
+    box-shadow: 0 8px 20px rgba(244, 123, 56, 0.32);
+  }
+
+  /* Results Screen */
+  .summary-card {
+    background: linear-gradient(135deg, #2B241F, #3F352E);
+    color: #fff;
+    border-radius: 22px;
+    padding: 18px;
+    margin-bottom: 16px;
+  }
+  .summary-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 10px;
+    margin-top: 12px;
+    padding-top: 12px;
+    border-top: 1px solid rgba(255,255,255,0.12);
+  }
+  .main-tabs {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+    background: #EDE5DA;
+    padding: 4px;
+    border-radius: 14px;
+    margin-bottom: 14px;
+  }
+  .main-tab {
+    padding: 10px;
+    border-radius: 11px;
+    border: none;
+    background: transparent;
+    font-weight: 700;
+    font-size: 14px;
+    cursor: pointer;
+    color: var(--muted);
+  }
+  .main-tab.active { background: var(--card); color: var(--text); box-shadow: 0 2px 8px rgba(0,0,0,0.06); }
+
+  .day-pills {
+    display: flex;
+    gap: 6px;
+    overflow-x: auto;
+    padding-bottom: 8px;
+    margin-bottom: 12px;
+  }
+  .day-pill {
+    min-width: 54px;
+    padding: 8px 6px;
+    border-radius: 14px;
+    background: var(--card);
+    border: 1.5px solid var(--border);
+    text-align: center;
+    cursor: pointer;
+    font-size: 12px;
+    font-weight: 700;
+  }
+  .day-pill.active {
+    background: var(--accent);
+    color: #fff;
+    border-color: var(--accent);
+  }
+  .shop-badge {
+    display: inline-block;
+    font-size: 10px;
+    background: #EBF8F0;
+    color: #1B7A43;
+    padding: 2px 6px;
+    border-radius: 6px;
+    margin-top: 3px;
+  }
+
+  .recipe-card {
+    background: var(--card);
+    border-radius: 18px;
+    padding: 14px;
+    margin-bottom: 12px;
+    box-shadow: var(--shadow);
+  }
+  .recipe-top {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 10px;
+  }
+  .swap-btn {
+    padding: 6px 10px;
+    border-radius: 10px;
+    border: 1px solid var(--border);
+    background: var(--active-bg);
+    color: var(--accent);
+    font-size: 12px;
+    font-weight: 700;
+    cursor: pointer;
+    white-space: nowrap;
+  }
+  .pack-item {
+    background: var(--card);
+    border-radius: 14px;
+    padding: 12px 14px;
+    margin-bottom: 8px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    box-shadow: var(--shadow);
+  }
+  .pack-tag {
+    display: inline-block;
+    background: var(--active-bg);
+    color: var(--accent);
+    font-size: 11px;
+    font-weight: 700;
+    padding: 2px 7px;
+    border-radius: 6px;
+    margin-top: 4px;
+  }
+</style>
+</head>
+<body>
+<div class="app" id="app"></div>
+
+<script>
+// 1. МАГАЗИНЫ (Глобус добавлен; Ашан, ВкусВилл, Азбука вкуса убраны)
+const STORES = [
+  { id: 'magnit', name: 'Магнит', mult: 0.98, color: '#E31E24', code: 'М' },
+  { id: 'pyaterochka', name: 'Пятёрочка', mult: 0.97, color: '#279B48', code: '5' },
+  { id: 'dixy', name: 'Дикси', mult: 0.99, color: '#F37021', code: 'Д' },
+  { id: 'chizhik', name: 'Чижик', mult: 0.86, color: '#FFCC00', code: 'Ч', darkText: true },
+  { id: 'svetofor', name: 'Светофор', mult: 0.80, color: '#E52322', code: 'С' },
+  { id: 'perekrestok', name: 'Перекрёсток', mult: 1.08, color: '#1F6B3B', code: 'П' },
+  { id: 'lenta', name: 'Лента', mult: 1.00, color: '#003C96', code: 'Л' },
+  { id: 'globus', name: 'Глобус', mult: 1.03, color: '#E85D04', code: 'Г' },
+  { id: 'metro', name: 'Метро', mult: 0.96, color: '#002D72', code: 'M' },
+  { id: 'lavka', name: 'Яндекс Лавка', mult: 1.16, color: '#1CA9E5', code: 'Я' },
+  { id: 'samokat', name: 'Самокат', mult: 1.15, color: '#FF335F', code: 'С' }
+];
+
+// 2. УПАКОВКИ В МАГАЗИНЕ (минимальная единица покупки)
+const PACK_SPECS = {
+  oats: { name: 'Овсяные хлопья', unit: 'г', packSize: 500, packLabel: 'пачка 500 г', price: 65, dept: 'Бакалея', perishable: false },
+  milk: { name: 'Молоко 2.5%', unit: 'мл', packSize: 950, packLabel: 'бутылка 950 мл', price: 89, dept: 'Молочное', perishable: true },
+  eggs: { name: 'Яйца куриные С1', unit: 'шт', packSize: 10, packLabel: 'упаковка 10 шт', price: 115, dept: 'Молочное', perishable: false },
+  tvorog: { name: 'Творог 5%', unit: 'г', packSize: 350, packLabel: 'пачка 350 г', price: 135, dept: 'Молочное', perishable: true },
+  cheese: { name: 'Сыр полутвёрдый', unit: 'г', packSize: 200, packLabel: 'упаковка 200 г', price: 175, dept: 'Молочное', perishable: false },
+  bread: { name: 'Хлеб цельнозерновой', unit: 'г', packSize: 350, packLabel: 'нарезка 350 г', price: 58, dept: 'Хлеб', perishable: true },
+  chicken: { name: 'Филе куриной грудки', unit: 'г', packSize: 800, packLabel: 'лоток 800 г', price: 320, dept: 'Мясо и птица', perishable: true },
+  beef: { name: 'Говядина мякоть', unit: 'г', packSize: 700, packLabel: 'лоток 700 г', price: 540, dept: 'Мясо и птица', perishable: true },
+  fish: { name: 'Филе минтая / трески', unit: 'г', packSize: 600, packLabel: 'упаковка 600 г', price: 290, dept: 'Рыба', perishable: true },
+  rice: { name: 'Рис круглозёрный', unit: 'г', packSize: 900, packLabel: 'пачка 900 г', price: 110, dept: 'Бакалея', perishable: false },
+  buckwheat: { name: 'Гречка ядрица', unit: 'г', packSize: 900, packLabel: 'пачка 900 г', price: 95, dept: 'Бакалея', perishable: false },
+  pasta: { name: 'Макароны из тв. сортов', unit: 'г', packSize: 450, packLabel: 'пачка 450 г', price: 79, dept: 'Бакалея', perishable: false },
+  potato: { name: 'Картофель', unit: 'г', packSize: 2000, packLabel: 'сетка 2 кг', price: 98, dept: 'Овощи и фрукты', perishable: false },
+  veggies: { name: 'Овощи сезонные (томаты, огурцы, перец)', unit: 'г', packSize: 1000, packLabel: 'упаковка 1 кг', price: 185, dept: 'Овощи и фрукты', perishable: true },
+  carrots_onion: { name: 'Морковь и лук репчатый', unit: 'г', packSize: 1000, packLabel: 'набор 1 кг', price: 75, dept: 'Овощи и фрукты', perishable: false },
+  greens: { name: 'Зелень свежая (укроп, петрушка)', unit: 'г', packSize: 100, packLabel: 'пучок 100 г', price: 69, dept: 'Овощи и фрукты', perishable: true },
+  banana: { name: 'Бананы', unit: 'г', packSize: 1000, packLabel: 'связка ~1 кг', price: 139, dept: 'Овощи и фрукты', perishable: true },
+  beans: { name: 'Фасоль / нут консерв.', unit: 'г', packSize: 400, packLabel: 'банка 400 г', price: 92, dept: 'Бакалея', perishable: false },
+  oil: { name: 'Масло подсолнечное', unit: 'мл', packSize: 900, packLabel: 'бутылка 900 мл', price: 135, dept: 'Бакалея', perishable: false },
+  sourcream: { name: 'Сметана 15%', unit: 'г', packSize: 300, packLabel: 'стакан 300 г', price: 89, dept: 'Молочное', perishable: true }
+};
+
+// 3. БАЗА РЕЦЕПТОВ (порция на 1 взрослого ~ 100%)
+const RECIPES = [
+  { id: 'r1', name: 'Овсяная каша с бананом на молоке', meal: 'breakfast', kcal: 360, diet: ['omnivore','pescatarian','vegetarian'], equip: 'stove', emoji: '🥣', bg: 'linear-gradient(135deg,#D98A4E,#A65A2A)', allergens: ['lactose','gluten'], ing: { oats: 70, milk: 200, banana: 100 } },
+  { id: 'r2', name: 'Скрэмбл из 3 яиц с тостом и сыром', meal: 'breakfast', kcal: 420, diet: ['omnivore','pescatarian','vegetarian'], equip: 'stove', emoji: '🍳', bg: 'linear-gradient(135deg,#E5A93B,#B87914)', allergens: ['eggs','lactose','gluten'], ing: { eggs: 3, bread: 60, cheese: 35, oil: 10 } },
+  { id: 'r3', name: 'Сырники из творога со сметаной', meal: 'breakfast', kcal: 440, diet: ['omnivore','pescatarian','vegetarian'], equip: 'stove', emoji: '🥞', bg: 'linear-gradient(135deg,#D47D46,#9E4D20)', allergens: ['lactose','eggs','gluten'], ing: { tvorog: 180, eggs: 1, sourcream: 40, oil: 15 } },
+  { id: 'r4', name: 'Овсянка на воде с бананом и яблоком', meal: 'breakfast', kcal: 330, diet: ['omnivore','pescatarian','vegetarian','vegan'], equip: 'stove', emoji: '🍌', bg: 'linear-gradient(135deg,#7A9E54,#4C6E2B)', allergens: ['gluten'], ing: { oats: 80, banana: 130 } },
+  { id: 'r5', name: 'Омлет с овощами и зеленью', meal: 'breakfast', kcal: 370, diet: ['omnivore','pescatarian','vegetarian'], equip: 'stove', emoji: '🥗', bg: 'linear-gradient(135deg,#5E9C76,#326948)', allergens: ['eggs','lactose'], ing: { eggs: 3, milk: 60, veggies: 100, greens: 15 } },
+  { id: 'r6', name: 'Гречка с молоком и тостом', meal: 'breakfast', kcal: 390, diet: ['omnivore','pescatarian','vegetarian'], equip: 'stove', emoji: '🌾', bg: 'linear-gradient(135deg,#9E7B56,#694C2E)', allergens: ['lactose','gluten'], ing: { buckwheat: 75, milk: 200, bread: 40 } },
+
+  { id: 'r7', name: 'Куриная грудка с гречкой и овощами', meal: 'lunch', kcal: 540, diet: ['omnivore'], equip: 'stove', emoji: '🍗', bg: 'linear-gradient(135deg,#C96B3B,#873C16)', allergens: [], ing: { chicken: 180, buckwheat: 85, veggies: 140, oil: 10 } },
+  { id: 'r8', name: 'Говядина тушёная с овощами и рисом', meal: 'lunch', kcal: 610, diet: ['omnivore'], equip: 'stove', emoji: '🥘', bg: 'linear-gradient(135deg,#8F4A38,#542317)', allergens: [], ing: { beef: 170, rice: 85, carrots_onion: 120, oil: 12 } },
+  { id: 'r9', name: 'Паста с курицей в сливочном соусе', meal: 'lunch', kcal: 590, diet: ['omnivore'], equip: 'stove', emoji: '🍝', bg: 'linear-gradient(135deg,#D9923B,#9C5E14)', allergens: ['gluten','lactose'], ing: { pasta: 100, chicken: 160, sourcream: 50, cheese: 25 } },
+  { id: 'r10', name: 'Треска запечённая с картофелем', meal: 'lunch', kcal: 510, diet: ['omnivore','pescatarian'], equip: 'oven', emoji: '🐟', bg: 'linear-gradient(135deg,#4B86A8,#27536E)', allergens: ['fish'], ing: { fish: 180, potato: 250, carrots_onion: 80, oil: 12 } },
+  { id: 'r11', name: 'Рагу из фасоли, картофеля и овощей', meal: 'lunch', kcal: 480, diet: ['omnivore','pescatarian','vegetarian','vegan'], equip: 'stove', emoji: '🍲', bg: 'linear-gradient(135deg,#668F49,#3D5E26)', allergens: [], ing: { beans: 150, potato: 200, veggies: 150, carrots_onion: 90, oil: 12 } },
+  { id: 'r12', name: 'Гречка по-купечески с говядиной', meal: 'lunch', kcal: 580, diet: ['omnivore'], equip: 'stove', emoji: '🥩', bg: 'linear-gradient(135deg,#9C543A,#5E2B19)', allergens: [], ing: { beef: 160, buckwheat: 90, carrots_onion: 110, oil: 10 } },
+
+  { id: 'r13', name: 'Запечённое филе курицы с салатом', meal: 'dinner', kcal: 430, diet: ['omnivore'], equip: 'oven', emoji: '🥗', bg: 'linear-gradient(135deg,#5B9A68,#30633B)', allergens: [], ing: { chicken: 190, veggies: 180, greens: 20, oil: 10 } },
+  { id: 'r14', name: 'Рыба на пару / сковороде с рисом', meal: 'dinner', kcal: 460, diet: ['omnivore','pescatarian'], equip: 'stove', emoji: '🐠', bg: 'linear-gradient(135deg,#477E9E,#244E66)', allergens: ['fish'], ing: { fish: 180, rice: 75, veggies: 130, oil: 10 } },
+  { id: 'r15', name: 'Картофель запечённый с сыром и зеленью', meal: 'dinner', kcal: 450, diet: ['omnivore','pescatarian','vegetarian'], equip: 'oven', emoji: '🥔', bg: 'linear-gradient(135deg,#C48E3F,#855A1C)', allergens: ['lactose'], ing: { potato: 280, cheese: 45, sourcream: 40, greens: 20 } },
+  { id: 'r16', name: 'Тёплый салат с фасолью и овощами', meal: 'dinner', kcal: 390, diet: ['omnivore','pescatarian','vegetarian','vegan'], equip: 'stove', emoji: '🥙', bg: 'linear-gradient(135deg,#6F994A,#426325)', allergens: [], ing: { beans: 160, veggies: 200, greens: 25, bread: 50, oil: 12 } },
+  { id: 'r17', name: 'Куриные котлеты / стрипсы с пастой', meal: 'dinner', kcal: 510, diet: ['omnivore'], equip: 'stove', emoji: '🍛', bg: 'linear-gradient(135deg,#CC7443,#8C431B)', allergens: ['gluten'], ing: { chicken: 170, pasta: 85, veggies: 120, oil: 12 } },
+  { id: 'r18', name: 'Творожная запеканка со сметаной', meal: 'dinner', kcal: 410, diet: ['omnivore','pescatarian','vegetarian'], equip: 'oven', emoji: '🍰', bg: 'linear-gradient(135deg,#D48B59,#94552B)', allergens: ['lactose','eggs'], ing: { tvorog: 200, eggs: 1, sourcream: 45 } }
+];
+
+// Дни недели начиная с СУББОТЫ
+const DAYS = [
+  { key: 'sat', short: 'Сб', full: 'Суббота', shopWave: 1, shopNote: 'Основная закупка' },
+  { key: 'sun', short: 'Вс', full: 'Воскресенье', shopWave: 1 },
+  { key: 'mon', short: 'Пн', full: 'Понедельник', shopWave: 1 },
+  { key: 'tue', short: 'Вт', full: 'Вторник', shopWave: 2, shopNote: 'Докупка свежего' },
+  { key: 'wed', short: 'Ср', full: 'Среда', shopWave: 2 },
+  { key: 'thu', short: 'Чт', full: 'Четверг', shopWave: 2 },
+  { key: 'fri', short: 'Пт', full: 'Пятница', shopWave: 2 }
+];
+
+// Глобальное состояние
+const state = {
+  step: 1,
+  stores: ['globus', 'pyaterochka'],
+  adults: 2,
+  hasKids: false,
+  kids: 0,
+  members: [
+    { id: 'm1', name: 'Вы (Взрослый 1)', isChild: false, gender: 'female', age: 30, weight: 62, height: 168, act: 1.375, likes: [], dislikes: [], allergies: [] },
+    { id: 'm2', name: 'Взрослый 2', isChild: false, gender: 'male', age: 32, weight: 80, height: 180, act: 1.375, likes: [], dislikes: [], allergies: [] }
+  ],
+  meals: {
+    selfBreakfast: false, selfLunch: false, selfDinner: false,
+    famBreakfast: true, famLunch: true, famDinner: true
+  },
+  budget: 8500,
+  diet: 'omnivore',
+  activeMemberTab: 0,
+  swipeIdx: 0,
+  equip: ['stove', 'oven', 'microwave', 'blender'],
+  plan: null,
+  resultTab: 'menu',
+  selectedDay: 0,
+  shopFilter: 'byDay'
+};
+
+function calcKcal(m) {
+  if (m.isChild) {
+    return m.age <= 6 ? 1400 : (m.age <= 11 ? 1800 : 2100);
+  }
+  const bmr = m.gender === 'male'
+    ? (10 * m.weight + 6.25 * m.height - 5 * m.age + 5)
+    : (10 * m.weight + 6.25 * m.height - 5 * m.age - 161);
+  return Math.round(bmr * m.act);
+}
+
+function syncMembers() {
+  const totalNeeded = state.adults + (state.hasKids ? state.kids : 0);
+  const next = [];
+  for (let i = 0; i < state.adults; i++) {
+    const existing = state.members.filter(x => !x.isChild)[i];
+    next.push(existing || {
+      id: 'a' + i + '_' + Date.now(),
+      name: i === 0 ? 'Вы (Взрослый 1)' : `Взрослый ${i + 1}`,
+      isChild: false,
+      gender: i % 2 === 0 ? 'female' : 'male',
+      age: 30, weight: i % 2 === 0 ? 64 : 78, height: i % 2 === 0 ? 168 : 178, act: 1.375,
+      likes: [], dislikes: [], allergies: []
+    });
+  }
+  if (state.hasKids) {
+    for (let j = 0; j < state.kids; j++) {
+      const existingKid = state.members.filter(x => x.isChild)[j];
+      next.push(existingKid || {
+        id: 'k' + j + '_' + Date.now(),
+        name: `Ребёнок ${j + 1}`,
+        isChild: true,
+        gender: 'female',
+        age: 7, weight: 25, height: 122, act: 1.4,
+        likes: [], dislikes: [], allergies: []
+      });
+    }
+  }
+  state.members = next;
+  if (state.activeMemberTab >= state.members.length) state.activeMemberTab = 0;
+}
+
+function getStoreMultiplier() {
+  if (!state.stores.length) return 1.0;
+  const sum = state.stores.reduce((acc, id) => {
+    const st = STORES.find(s => s.id === id);
+    return acc + (st ? st.mult : 1);
+  }, 0);
+  return sum / state.stores.length;
+}
+
+function generatePlan() {
+  const allAllergies = new Set(state.members.flatMap(m => m.allergies));
+  const allLikes = new Set(state.members.flatMap(m => m.likes));
+  const allDislikes = new Set(state.members.flatMap(m => m.dislikes));
+
+  const valid = RECIPES.filter(r => {
+    if (!r.diet.includes(state.diet)) return false;
+    if (r.allergens.some(a => allAllergies.has(a))) return false;
+    if (allDislikes.has(r.id)) return false;
+    return true;
+  });
+
+  const pool = valid.length >= 6 ? valid : RECIPES.filter(r => r.diet.includes(state.diet));
+  const pick = (mealType, dayIdx) => {
+    let list = pool.filter(r => r.meal === mealType);
+    if (!list.length) list = RECIPES.filter(r => r.meal === mealType);
+    // Сортируем так, чтобы лайкнутые семьёй блюда встречались чаще
+    list = [...list].sort((a, b) => (allLikes.has(b.id) ? 1 : 0) - (allLikes.has(a.id) ? 1 : 0));
+    return list[dayIdx % list.length];
+  };
+
+  state.plan = DAYS.map((d, idx) => ({
+    day: d,
+    breakfast: (state.meals.famBreakfast || state.meals.selfBreakfast) ? pick('breakfast', idx) : null,
+    lunch: (state.meals.famLunch || state.meals.selfLunch) ? pick('lunch', idx) : null,
+    dinner: (state.meals.famDinner || state.meals.selfDinner) ? pick('dinner', idx) : null
+  }));
+}
+
+function calculateBasket() {
+  const mult = getStoreMultiplier();
+  // Коэффициент порций всей семьи относительно 1 базовой порции (2000 ккал)
+  const familyScale = state.members.reduce((sum, m) => sum + (calcKcal(m) / 2000), 0);
+
+  // Волна 1 (Сб, Вс, Пн) и Волна 2 (Вт, Ср, Чт, Пт)
+  const wave1Need = {};
+  const wave2Need = {};
+
+  state.plan.forEach((dayPlan, idx) => {
+    const target = idx <= 2 ? wave1Need : wave2Need;
+    ['breakfast', 'lunch', 'dinner'].forEach(mealKey => {
+      const recipe = dayPlan[mealKey];
+      if (!recipe) return;
+      const isFam = (mealKey === 'breakfast' && state.meals.famBreakfast) ||
+                    (mealKey === 'lunch' && state.meals.famLunch) ||
+                    (mealKey === 'dinner' && state.meals.famDinner);
+      const scale = isFam ? familyScale : (calcKcal(state.members[0]) / 2000);
+
+      Object.entries(recipe.ing).forEach(([ingKey, grams]) => {
+        target[ingKey] = (target[ingKey] || 0) + grams * scale;
+      });
+    });
+  });
+
+  // Расчёт целыми упаковками с переносом остатка неиспользованной упаковки из Сб во Вт
+  const satItems = [];
+  const tueItems = [];
+  const leftover = {};
+  let totalCost = 0;
+
+  Object.keys(PACK_SPECS).forEach(key => {
+    const spec = PACK_SPECS[key];
+    const unitPrice = Math.round(spec.price * mult);
+    const need1 = Math.ceil(wave1Need[key] || 0);
+    const need2 = Math.ceil(wave2Need[key] || 0);
+
+    if (need1 > 0) {
+      const packs1 = Math.ceil(need1 / spec.packSize);
+      const bought1 = packs1 * spec.packSize;
+      leftover[key] = bought1 - need1;
+      const cost1 = packs1 * unitPrice;
+      totalCost += cost1;
+      satItems.push({ key, spec, need: need1, packs: packs1, bought: bought1, cost: cost1 });
+    }
+
+    if (need2 > 0) {
+      // Скоропортящиеся продукты докупаем во вторник свежими, крупы/бакалею берём с учётом остатка от субботней пачки
+      const usableLeftover = spec.perishable ? 0 : (leftover[key] || 0);
+      const netNeed2 = Math.max(0, need2 - usableLeftover);
+      if (netNeed2 > 0) {
+        const packs2 = Math.ceil(netNeed2 / spec.packSize);
+        const bought2 = packs2 * spec.packSize;
+        const cost2 = packs2 * unitPrice;
+        totalCost += cost2;
+        tueItems.push({ key, spec, need: need2, netNeed: netNeed2, packs: packs2, bought: bought2, cost: cost2 });
+      }
+    }
+  });
+
+  return { satItems, tueItems, totalCost, familyScale };
+}
+
+function render() {
+  const app = document.getElementById('app');
+  if (state.step <= 9) {
+    app.innerHTML = renderWizard();
+  } else {
+    app.innerHTML = renderResults();
+  }
+}
+
+function renderWizard() {
+  const stepNames = ['Магазин', 'Кто ест', 'Приёмы пищи', 'Бюджет', 'Калории семьи', 'Тип питания', 'Вкусы', 'Аллергии', 'Кухня'];
+  let body = '';
+
+  if (state.step === 1) {
+    body = `
+      <h1>Где покупаешь продукты?</h1>
+      <p class="subtitle">Учитываем ассортимент и цены целых упаковок выбранных магазинов.</p>
+      <div class="grid-3">
+        ${STORES.map(s => `
+          <div class="card ${state.stores.includes(s.id) ? 'active' : ''}" onclick="toggleStore('${s.id}')">
+            <div class="check-badge">✓</div>
+            <div class="store-logo" style="background:${s.color};color:${s.darkText ? '#222' : '#fff'}">${s.code}</div>
+            <div class="card-title">${s.name}</div>
+            <div class="card-sub">${s.mult < 0.95 ? 'Эконом' : s.mult > 1.08 ? 'Доставка' : 'Оптимум'}</div>
+          </div>
+        `).join('')}
+      </div>
+    `;
+  }
+
+  if (state.step === 2) {
+    body = `
+      <h1>Кто будет кушать?</h1>
+      <p class="subtitle">Влияет на размер порций, норму калорий и количество упаковок.</p>
+      <div class="counter-box">
+        <div style="text-align:center;font-size:12px;font-weight:700;color:var(--muted);margin-bottom:8px;">ВЗРОСЛЫЕ</div>
+        <div class="counter-row" style="justify-content:center;gap:28px;">
+          <button class="circle-btn" onclick="changeAdults(-1)">−</button>
+          <span class="big-num">${state.adults}</span>
+          <button class="circle-btn" onclick="changeAdults(1)">+</button>
+        </div>
+      </div>
+      <div class="counter-box" style="display:flex;justify-content:space-between;align-items:center;cursor:pointer;" onclick="toggleKids()">
+        <div>
+          <div style="font-weight:700;font-size:15px;">Есть дети?</div>
+          <div style="font-size:12px;color:var(--muted);">Порции меньше, учёт детского возраста</div>
+        </div>
+        <div style="width:48px;height:28px;border-radius:14px;background:${state.hasKids ? 'var(--accent)' : '#DDD5CA'};position:relative;transition:0.2s;">
+          <div style="width:22px;height:22px;border-radius:50%;background:#fff;position:absolute;top:3px;left:${state.hasKids ? '23px' : '3px'};transition:0.2s;"></div>
+        </div>
+      </div>
+      ${state.hasKids ? `
+        <div class="counter-box">
+          <div style="text-align:center;font-size:12px;font-weight:700;color:var(--muted);margin-bottom:8px;">ДЕТИ</div>
+          <div class="counter-row" style="justify-content:center;gap:28px;">
+            <button class="circle-btn" onclick="changeKids(-1)">−</button>
+            <span class="big-num">${state.kids}</span>
+            <button class="circle-btn" onclick="changeKids(1)">+</button>
+          </div>
+        </div>
+      ` : ''}
+      <div class="notice-beige">
+        <strong>Готовим на ${state.members.length} чел.</strong> — на следующих шагах можно настроить калорийность, вкусы и аллергии для каждого члена семьи отдельно.
+      </div>
+    `;
+  }
+
+  if (state.step === 3) {
+    const items = [
+      { key: 'selfBreakfast', label: 'Завтрак', icon: '☕', group: 'ТОЛЬКО СЕБЕ' },
+      { key: 'selfLunch', label: 'Обед', icon: '🍜', group: 'ТОЛЬКО СЕБЕ' },
+      { key: 'selfDinner', label: 'Ужин', icon: '🍽️', group: 'ТОЛЬКО СЕБЕ' },
+      { key: 'famBreakfast', label: 'Общие завтраки', icon: '☕', group: 'СЕМЬЯ' },
+      { key: 'famLunch', label: 'Общие обеды', icon: '🍜', group: 'СЕМЬЯ' },
+      { key: 'famDinner', label: 'Общие ужины', icon: '🍽️', group: 'СЕМЬЯ' }
+    ];
+    body = `
+      <h1>Сколько приёмов пищи в день?</h1>
+      <p class="subtitle">Отметь, что готовишь только себе, а что — на всю семью.</p>
+      <div class="section-label">Ты</div>
+      ${items.slice(0,3).map(it => `
+        <div class="meal-row ${state.meals[it.key] ? 'active' : ''}" onclick="toggleMeal('${it.key}')">
+          <div class="meal-left"><span>${it.icon}</span><span>${it.label}</span></div>
+          <div class="checkbox">${state.meals[it.key] ? '✓' : ''}</div>
+        </div>
+      `).join('')}
+      <div class="section-label">Семья</div>
+      ${items.slice(3).map(it => `
+        <div class="meal-row ${state.meals[it.key] ? 'active' : ''}" onclick="toggleMeal('${it.key}')">
+          <div class="meal-left"><span>${it.icon}</span><span>${it.label}</span></div>
+          <div class="checkbox">${state.meals[it.key] ? '✓' : ''}</div>
+        </div>
+      `).join('')}
+    `;
+  }
+
+  if (state.step === 4) {
+    const minB = Math.max(3500, state.members.length * 2500);
+    if (state.budget < minB) state.budget = minB;
+    const perPerson = Math.round(state.budget / state.members.length);
+    body = `
+      <h1>Бюджет на неделю</h1>
+      <p class="subtitle">Считаем с учётом покупок целыми упаковками с субботы по пятницу.</p>
+      <div class="budget-display">
+        <div class="budget-val">${state.budget.toLocaleString('ru-RU')} ₽</div>
+        <div style="font-size:13px;color:var(--muted);margin-top:4px;">≈ ${perPerson.toLocaleString('ru-RU')} ₽ на человека в неделю</div>
+        <div style="font-weight:800;font-size:18px;margin-top:14px;">${perPerson >= 3500 ? 'Сбалансированно' : 'Эконом-режим'}</div>
+        <div style="font-size:13px;color:var(--muted);">Мясо, рыба и овощи с учётом фасовки</div>
+      </div>
+      <input type="range" min="${minB}" max="35000" step="500" value="${state.budget}" oninput="setBudget(this.value)">
+      <div style="display:flex;justify-content:space-between;font-size:12px;color:var(--muted);">
+        <span>${minB.toLocaleString('ru-RU')} ₽ (минимум)</span>
+        <span>35 000 ₽+</span>
+      </div>
+      <div class="notice-green">
+        <strong>✅ Хороший бюджет</strong><br>
+        На ${state.members.length} чел. с учётом целых упаковок комфортно от ${(state.members.length * 3200).toLocaleString('ru-RU')} ₽ в неделю.
+      </div>
+    `;
+  }
+
+  if (state.step === 5) {
+    const totalFamilyKcal = state.members.reduce((s, m) => s + calcKcal(m), 0);
+    body = `
+      <h1>Калорийность для каждого</h1>
+      <p class="subtitle">Укажи параметры каждого члена семьи — мы пересчитаем граммовки и упаковки под всех.</p>
+      ${state.members.map((m, idx) => `
+        <div class="person-card">
+          <div class="person-head">
+            <input class="person-name-input" value="${m.name}" onchange="updateMember(${idx}, 'name', this.value)">
+            <span style="background:var(--active-bg);color:var(--accent);font-weight:800;font-size:13px;padding:4px 10px;border-radius:10px;">
+              ${calcKcal(m)} ккал/день
+            </span>
+          </div>
+          ${!m.isChild ? `
+            <div class="pill-group">
+              <button class="pill ${m.gender === 'female' ? 'active' : ''}" onclick="updateMember(${idx}, 'gender', 'female')">👩 Женский</button>
+              <button class="pill ${m.gender === 'male' ? 'active' : ''}" onclick="updateMember(${idx}, 'gender', 'male')">👨 Мужской</button>
+            </div>
+            <div class="mini-inputs">
+              <div class="mini-field"><label>Возраст</label><input type="number" value="${m.age}" onchange="updateMember(${idx}, 'age', +this.value)"></div>
+              <div class="mini-field"><label>Вес (кг)</label><input type="number" value="${m.weight}" onchange="updateMember(${idx}, 'weight', +this.value)"></div>
+              <div class="mini-field"><label>Рост (см)</label><input type="number" value="${m.height}" onchange="updateMember(${idx}, 'height', +this.value)"></div>
+            </div>
+          ` : `
+            <div class="mini-field">
+              <label>Возраст ребёнка (лет)</label>
+              <input type="number" min="2" max="17" value="${m.age}" onchange="updateMember(${idx}, 'age', +this.value)">
+            </div>
+          `}
+        </div>
+      `).join('')}
+      <div class="notice-beige">
+        Суммарная потребность семьи: <strong>${totalFamilyKcal.toLocaleString('ru-RU')} ккал/день</strong>.
+      </div>
+    `;
+  }
+
+  if (state.step === 6) {
+    const diets = [
+      { id: 'omnivore', title: 'Всеядный', sub: 'Ем всё', icon: '🥩' },
+      { id: 'pescatarian', title: 'Пескетарианец', sub: 'Рыба и морепродукты', icon: '🐟' },
+      { id: 'vegetarian', title: 'Вегетарианец', sub: 'Без мяса и рыбы', icon: '🥗' },
+      { id: 'vegan', title: 'Веган', sub: 'Только растительное', icon: '🌱' }
+    ];
+    body = `
+      <h1>Какой у тебя тип питания?</h1>
+      <p class="subtitle">Это поможет подобрать подходящие блюда для всей семьи.</p>
+      <div class="grid-2">
+        ${diets.map(d => `
+          <div class="card ${state.diet === d.id ? 'active' : ''}" onclick="setDiet('${d.id}')">
+            <span class="emoji-lg">${d.icon}</span>
+            <div class="card-title" style="font-size:15px;">${d.title}</div>
+            <div class="card-sub">${d.sub}</div>
+          </div>
+        `).join('')}
+      </div>
+    `;
+  }
+
+  if (state.step === 7) {
+    const curMember = state.members[state.activeMemberTab];
+    const dish = RECIPES[state.swipeIdx % RECIPES.length];
+    body = `
+      <h1>Что нравится семье?</h1>
+      <p class="subtitle">Переключай вкладки членов семьи и отмечай любимые блюда.</p>
+      <div class="member-tabs">
+        ${state.members.map((m, i) => `
+          <div class="m-tab ${state.activeMemberTab === i ? 'active' : ''}" onclick="setMemberTab(${i})">
+            ${m.name} (${m.likes.length} ❤️)
+          </div>
+        `).join('')}
+      </div>
+      <div class="swipe-card">
+        <div class="dish-hero" style="background:${dish.bg}">
+          <div class="dish-hero-emoji">${dish.emoji}</div>
+          <div style="font-size:20px;font-weight:800;line-height:1.2;">${dish.name}</div>
+          <div style="font-size:13px;opacity:0.9;margin-top:4px;">${dish.kcal} ккал · базовая порция</div>
+        </div>
+      </div>
+      <div class="swipe-actions">
+        <button class="swipe-btn btn-no" onclick="swipeDish('${dish.id}', false)">✕</button>
+        <button class="swipe-btn btn-yes" onclick="swipeDish('${dish.id}', true)">♥</button>
+      </div>
+      <div style="text-align:center;font-size:12px;color:var(--muted);">Блюдо ${(state.swipeIdx % RECIPES.length) + 1} из ${RECIPES.length}</div>
+    `;
+  }
+
+  if (state.step === 8) {
+    const curMember = state.members[state.activeMemberTab];
+    const allergens = [
+      { id: 'lactose', name: 'Лактоза', icon: '🥛' },
+      { id: 'gluten', name: 'Глютен', icon: '🌾' },
+      { id: 'eggs', name: 'Яйца', icon: '🥚' },
+      { id: 'fish', name: 'Рыба', icon: '🐟' },
+      { id: 'nuts', name: 'Орехи', icon: '🌰' },
+      { id: 'honey', name: 'Мёд', icon: '🍯' }
+    ];
+    body = `
+      <h1>Аллергии и ограничения</h1>
+      <p class="subtitle">Выбери члена семьи и отметь продукты, которые нужно исключить из общего меню.</p>
+      <div class="member-tabs">
+        ${state.members.map((m, i) => `
+          <div class="m-tab ${state.activeMemberTab === i ? 'active' : ''}" onclick="setMemberTab(${i})">
+            ${m.name} (${m.allergies.length})
+          </div>
+        `).join('')}
+      </div>
+      <div class="section-label">Аллергии: ${curMember.name}</div>
+      <div class="grid-3">
+        ${allergens.map(a => `
+          <div class="card ${curMember.allergies.includes(a.id) ? 'active' : ''}" onclick="toggleAllergy('${a.id}')">
+            <div class="check-badge">✓</div>
+            <span class="emoji-md">${a.icon}</span>
+            <div class="card-title">${a.name}</div>
+          </div>
+        `).join('')}
+      </div>
+    `;
+  }
+
+  if (state.step === 9) {
+    const equips = [
+      { id: 'stove', name: 'Плита', icon: '🔥' },
+      { id: 'oven', name: 'Духовка', icon: '🥧' },
+      { id: 'microwave', name: 'Микроволновка', icon: '⏲️' },
+      { id: 'multicooker', name: 'Мультиварка', icon: '🍲' },
+      { id: 'airfryer', name: 'Аэрогриль', icon: '🌀' },
+      { id: 'blender', name: 'Блендер', icon: '🥤' }
+    ];
+    body = `
+      <h1>Что есть на кухне?</h1>
+      <p class="subtitle">Отметь всё, чем реально готовишь. Рецепты подберём только под это.</p>
+      <div class="grid-2">
+        ${equips.map(e => `
+          <div class="card ${state.equip.includes(e.id) ? 'active' : ''}" onclick="toggleEquip('${e.id}')">
+            <div class="check-badge">✓</div>
+            <span class="emoji-lg">${e.icon}</span>
+            <div class="card-title" style="font-size:15px;">${e.name}</div>
+          </div>
+        `).join('')}
+      </div>
+    `;
+  }
+
+  return `
+    <div class="header">
+      <div class="header-top">
+        <button class="back-btn ${state.step === 1 ? 'hidden' : ''}" onclick="prevStep()">‹</button>
+        <div class="brand">Лёгкость</div>
+        <div style="width:38px;"></div>
+      </div>
+      <div class="progress-segments">
+        ${Array.from({length: 9}, (_, i) => `<div class="seg ${i < state.step ? 'done' : ''}"></div>`).join('')}
+      </div>
+      <div class="step-meta">
+        <span>${stepNames[state.step - 1]}</span>
+        <span>Шаг ${state.step} из 9</span>
+      </div>
+    </div>
+    <div class="content">${body}</div>
+    <div class="footer">
+      <button class="cta-btn" onclick="nextStep()">
+        ${state.step === 9 ? 'Посчитать рацион ›' : 'Далее ›'}
+      </button>
+    </div>
+  `;
+}
+
+function renderResults() {
+  if (!state.plan) generatePlan();
+  const basket = calculateBasket();
+  const withinBudget = basket.totalCost <= state.budget;
+  const activeDay = state.plan[state.selectedDay];
+
+  let tabContent = '';
+  if (state.resultTab === 'menu') {
+    const mealsList = [
+      { key: 'breakfast', title: 'Завтрак' },
+      { key: 'lunch', title: 'Обед' },
+      { key: 'dinner', title: 'Ужин' }
+    ];
+    tabContent = `
+      <div class="day-pills">
+        ${state.plan.map((p, idx) => `
+          <div class="day-pill ${state.selectedDay === idx ? 'active' : ''}" onclick="selectDay(${idx})">
+            <div>${p.day.short}</div>
+            ${p.day.shopNote ? `<div class="shop-badge">🛒</div>` : `<div style="font-size:10px;opacity:0.7;">День ${idx+1}</div>`}
+          </div>
+        `).join('')}
+      </div>
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
+        <h2 style="font-size:18px;font-weight:800;">${activeDay.day.full}</h2>
+        ${activeDay.day.shopNote ? `<span style="background:var(--green-bg);color:var(--green-text);font-size:12px;font-weight:700;padding:4px 10px;border-radius:10px;">🛒 ${activeDay.day.shopNote}</span>` : ''}
+      </div>
+      ${mealsList.map(m => {
+        const r = activeDay[m.key];
+        if (!r) return '';
+        return `
+          <div class="recipe-card">
+            <div class="recipe-top">
+              <div>
+                <div style="font-size:11px;font-weight:700;color:var(--muted);text-transform:uppercase;">${m.title}</div>
+                <div style="font-size:16px;font-weight:800;margin:3px 0;">${r.emoji} ${r.name}</div>
+                <div style="font-size:12px;color:var(--muted);">
+                  ${state.members.map(mem => `${mem.name.split(' ')[0]}: ${Math.round(r.kcal * (calcKcal(mem)/2000))} ккал`).join(' · ')}
+                </div>
+              </div>
+              <button class="swap-btn" onclick="swapRecipe(${state.selectedDay}, '${m.key}')">↻ Заменить</button>
+            </div>
+          </div>
+        `;
+      }).join('')}
+    `;
+  } else {
+    const renderPackList = (items) => items.map(it => `
+      <div class="pack-item">
+        <div>
+          <div style="font-weight:700;font-size:14px;">${it.spec.name}</div>
+          <div style="font-size:12px;color:var(--muted);">Нужно по рецептам: ${it.netNeed || it.need} ${it.spec.unit}</div>
+          <div class="pack-tag">Берём: ${it.packs} × ${it.spec.packLabel} (${it.bought} ${it.spec.unit})</div>
+        </div>
+        <div style="font-weight:800;font-size:15px;white-space:nowrap;">${it.cost} ₽</div>
+      </div>
+    `).join('');
+
+    tabContent = `
+      <div class="notice-beige" style="margin-bottom:14px;">
+        <strong>Неделя начинается в субботу:</strong> продукты посчитаны целыми упаковками. В субботу берём основу на Сб–Пн, во вторник докупаем свежее на Вт–Пт.
+      </div>
+      <div class="section-label">🛒 Суббота — основная закупка (на Сб, Вс, Пн)</div>
+      ${renderPackList(basket.satItems)}
+      <div class="section-label">🛒 Вторник — докупка свежего (на Вт, Ср, Чт, Пт)</div>
+      ${renderPackList(basket.tueItems)}
+    `;
+  }
+
+  return `
+    <div class="header">
+      <div class="header-top">
+        <button class="back-btn" onclick="backToWizard()">‹</button>
+        <div class="brand">Рацион с субботы</div>
+        <div style="width:38px;"></div>
+      </div>
+    </div>
+    <div class="content">
+      <div class="summary-card">
+        <div style="display:flex;justify-content:space-between;align-items:center;">
+          <div>
+            <div style="font-size:12px;opacity:0.75;">Итого за целые упаковки</div>
+            <div style="font-size:28px;font-weight:800;color:#FF9A56;">${basket.totalCost.toLocaleString('ru-RU')} ₽</div>
+          </div>
+          <div style="background:${withinBudget ? '#1B7A43' : '#B83B2B'};padding:6px 12px;border-radius:12px;font-size:12px;font-weight:700;">
+            ${withinBudget ? 'В рамках бюджета' : 'Выше бюджета'}
+          </div>
+        </div>
+        <div class="summary-grid">
+          <div><div style="font-size:11px;opacity:0.7;">Семья</div><div style="font-weight:700;">${state.members.length} чел.</div></div>
+          <div><div style="font-size:11px;opacity:0.7;">Суббота</div><div style="font-weight:700;">${basket.satItems.reduce((s,i)=>s+i.cost,0)} ₽</div></div>
+          <div><div style="font-size:11px;opacity:0.7;">Вторник</div><div style="font-weight:700;">${basket.tueItems.reduce((s,i)=>s+i.cost,0)} ₽</div></div>
+        </div>
+      </div>
+
+      <div class="main-tabs">
+        <button class="main-tab ${state.resultTab === 'menu' ? 'active' : ''}" onclick="setResultTab('menu')">Меню (Сб–Пт)</button>
+        <button class="main-tab ${state.resultTab === 'shop' ? 'active' : ''}" onclick="setResultTab('shop')">Покупки по дням</button>
+      </div>
+
+      ${tabContent}
+    </div>
+  `;
+}
+
+// Обработчики
+function toggleStore(id) {
+  state.stores = state.stores.includes(id)
+    ? (state.stores.length > 1 ? state.stores.filter(x => x !== id) : state.stores)
+    : [...state.stores, id];
+  render();
+}
+function changeAdults(d) {
+  state.adults = Math.max(1, Math.min(6, state.adults + d));
+  syncMembers();
+  render();
+}
+function toggleKids() {
+  state.hasKids = !state.hasKids;
+  if (state.hasKids && state.kids === 0) state.kids = 1;
+  syncMembers();
+  render();
+}
+function changeKids(d) {
+  state.kids = Math.max(1, Math.min(5, state.kids + d));
+  syncMembers();
+  render();
+}
+function toggleMeal(k) { state.meals[k] = !state.meals[k]; render(); }
+function setBudget(v) { state.budget = +v; render(); }
+function updateMember(idx, field, val) { state.members[idx][field] = val; render(); }
+function setDiet(d) { state.diet = d; render(); }
+function setMemberTab(i) { state.activeMemberTab = i; render(); }
+function swipeDish(id, liked) {
+  const m = state.members[state.activeMemberTab];
+  if (liked) {
+    if (!m.likes.includes(id)) m.likes.push(id);
+    m.dislikes = m.dislikes.filter(x => x !== id);
+  } else {
+    if (!m.dislikes.includes(id)) m.dislikes.push(id);
+    m.likes = m.likes.filter(x => x !== id);
+  }
+  state.swipeIdx++;
+  render();
+}
+function toggleAllergy(id) {
+  const m = state.members[state.activeMemberTab];
+  m.allergies = m.allergies.includes(id) ? m.allergies.filter(x => x !== id) : [...m.allergies, id];
+  render();
+}
+function toggleEquip(id) {
+  state.equip = state.equip.includes(id) ? state.equip.filter(x => x !== id) : [...state.equip, id];
+  render();
+}
+function nextStep() {
+  if (state.step === 9) generatePlan();
+  state.step++;
+  window.scrollTo(0, 0);
+  render();
+}
+function prevStep() {
+  if (state.step > 1) state.step--;
+  window.scrollTo(0, 0);
+  render();
+}
+function backToWizard() { state.step = 9; render(); }
+function setResultTab(t) { state.resultTab = t; render(); }
+function selectDay(i) { state.selectedDay = i; render(); }
+function swapRecipe(dayIdx, mealKey) {
+  const cur = state.plan[dayIdx][mealKey];
+  const candidates = RECIPES.filter(r => r.meal === mealKey && r.diet.includes(state.diet) && r.id !== cur.id);
+  if (candidates.length) {
+    state.plan[dayIdx][mealKey] = candidates[Math.floor(Math.random() * candidates.length)];
+  }
+  render();
+}
+
+render();
+</script>
+</body>
+</html>
